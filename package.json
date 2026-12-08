@@ -1,0 +1,46 @@
+{
+  "name": "dsh-session-selection-export",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Select DSH conversation turns and export them as Markdown or HTML.",
+  "scripts": {
+    "build": "node build-client.mjs",
+    "check:client": "node build-client.mjs --check",
+    "test": "node --test",
+    "prepack": "node build-client.mjs --check"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "transcript.js",
+    "client.js",
+    "src/route.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-context-menu",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-file-actions"
+      ]
+    }
+  }
+}

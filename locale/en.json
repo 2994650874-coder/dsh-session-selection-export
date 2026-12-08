@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Export selection panel",
+    "description": "Open the export picker from the session header. Select turns or categories, including messages, reasoning, tools, prompts, run events, and attachments. Save as Markdown or HTML locally."
+  }
+}

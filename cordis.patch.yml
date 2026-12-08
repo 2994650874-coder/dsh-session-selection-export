@@ -1,0 +1,3 @@
+- insert:
+    - id: 'dsh-session-selection-export:ui'
+      name: 'dsh-session-selection-export'
