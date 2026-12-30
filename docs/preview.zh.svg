@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="302" viewBox="0 0 920 302" role="img" aria-labelledby="title">
+  <title id="title">跨轮选择示例：第 1 轮问答和第 3 轮图片</title>
+  <rect width="920" height="302" rx="18" fill="#f5eee4"/>
+  <rect x="528" y="22" width="366" height="258" rx="12" fill="#fffdf9"/>
+  <g font-family="Microsoft YaHei, sans-serif" font-size="18" fill="#45362c">
+    <text x="36" y="52" font-size="22" font-weight="bold">导出所选</text>
+    <text x="36" y="106">第 1 轮</text>
+    <text x="36" y="175">第 2 轮</text>
+    <text x="36" y="244">第 3 轮</text>
+    <path d="M36 135H435M36 204H435" stroke="#ddcfc0"/>
+    <g fill="#a4542b">
+      <circle cx="164" cy="99" r="7"/><circle cx="280" cy="99" r="7"/>
+      <circle cx="164" cy="237" r="7"/>
+      <text x="183" y="106">用户</text><text x="299" y="106">回复</text>
+      <text x="183" y="244">附件原件 · image.png</text>
+    </g>
+    <circle cx="164" cy="168" r="7" stroke="#88786a" fill="none"/>
+    <text x="183" y="175" fill="#77695e">跳过整轮</text>
+    <path d="M456 150H500M488 138L500 150L488 162" fill="none" stroke="#a4542b" stroke-width="3"/>
+    <text x="556" y="61" font-weight="bold">HTML</text>
+    <text x="556" y="105" fill="#a4542b">Turn 1</text>
+    <text x="556" y="138">用户发言 · 助手回答</text>
+    <text x="556" y="193" fill="#a4542b">Turn 3</text>
+    <rect x="556" y="208" width="61" height="44" rx="5" fill="#dce9dd"/>
+    <path d="M560 248L580 222L591 236L600 228L613 248Z" fill="#65917a"/>
+    <text x="634" y="236">image.png</text>
+  </g>
+</svg>
