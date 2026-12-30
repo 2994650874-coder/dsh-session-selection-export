@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="302" viewBox="0 0 920 302" role="img" aria-labelledby="title">
+  <title id="title">在会话标题栏右上角点击更多菜单，选择第三项「导出所选」</title>
+  <defs>
+    <g id="download"><path d="M8 1v10m-4-4 4 4 4-4M1 10v4h14v-4"/></g>
+    <g id="copy"><rect x="1" y="4" width="11" height="11" rx="2"/><path d="M4 4V3q0-2 2-2h7q2 0 2 2v7q0 2-2 2h-1"/></g>
+  </defs>
+  <rect width="920" height="302" rx="18" fill="#f5eee4"/>
+  <g font-family="Microsoft YaHei, sans-serif" fill="#45362c">
+    <text x="36" y="47" font-size="22" font-weight="bold">示例会话</text>
+    <g font-size="17">
+      <text x="36" y="88" fill="#a4542b">对话</text>
+      <text x="103" y="88">轨迹</text>
+      <text x="170" y="88">版本</text>
+      <text x="237" y="88">编队</text>
+      <text x="304" y="88">统计</text>
+      <text x="371" y="85">···</text>
+    </g>
+    <path d="M0 103H920" stroke="#ddcfc0"/>
+    <path d="M36 102H70" stroke="#a4542b" stroke-width="3"/>
+    <rect x="799" y="17" width="40" height="36" rx="8" fill="#e7dbcc"/>
+    <g stroke="#45362c" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M762 29h14m-14 6h9m-9 6h12"/>
+      <rect x="862" y="27" width="19" height="16" rx="2"/>
+      <path d="M875 28v14M812 35h.1m7 0h.1m7 0h.1" stroke-width="2.4"/>
+    </g>
+    <text x="36" y="190" font-size="23" font-weight="bold">打开右上角的「…」</text>
+    <text x="36" y="230" font-size="18" fill="#77695e">在会话菜单中选择「导出所选」</text>
+    <path d="M331 161H602M590 150l12 11-12 11" stroke="#a4542b" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="626" y="61" width="268" height="224" rx="12" fill="#fffdf9" stroke="#e5d9ca"/>
+    <rect x="634" y="143" width="252" height="36" rx="6" fill="#fff1e7" stroke="#cc522e" stroke-width="3"/>
+    <path d="M645 217H875M645 251H875" stroke="#e5d9ca"/>
+    <g stroke="#574738" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <use href="#copy" x="650" y="77"/>
+      <use href="#download" x="650" y="115"/>
+      <use href="#download" x="650" y="153" stroke="#a4542b"/>
+      <use href="#copy" x="650" y="191"/>
+      <path d="M651 241l13-13m-10 0h10v10m200-9 5 5-5 5M650 268l15-7-4 14-4-5 8-9m-8 9-7-2"/>
+    </g>
+    <g font-size="16">
+      <text x="679" y="91">复制会话为 Markdown</text>
+      <text x="679" y="129">下载 Session 日志</text>
+      <text x="679" y="167" fill="#943d1c" font-weight="bold">导出所选</text>
+      <text x="679" y="205">复制 Session ID</text>
+      <text x="679" y="240">在应用中打开</text>
+      <text x="679" y="274">反馈</text>
+    </g>
+  </g>
+</svg>
