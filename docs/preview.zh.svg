@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="920" height="302" viewBox="0 0 920 302" role="img" aria-labelledby="title">
-  <title id="title">跨轮选择示例：第 1 轮问答和第 3 轮图片</title>
+  <title id="title">跨轮选择示例：第 1 轮问答和第 3 轮用户消息及图片</title>
   <rect width="920" height="302" rx="18" fill="#f5eee4"/>
   <rect x="528" y="22" width="366" height="258" rx="12" fill="#fffdf9"/>
   <g font-family="Microsoft YaHei, sans-serif" font-size="18" fill="#45362c">
@@ -12,7 +12,7 @@
       <circle cx="164" cy="99" r="7"/><circle cx="280" cy="99" r="7"/>
       <circle cx="164" cy="237" r="7"/>
       <text x="183" y="106">用户</text><text x="299" y="106">回复</text>
-      <text x="183" y="244">附件原件 · image.png</text>
+      <text x="183" y="244">用户 · image.png</text>
     </g>
     <circle cx="164" cy="168" r="7" stroke="#88786a" fill="none"/>
     <text x="183" y="175" fill="#77695e">跳过整轮</text>
@@ -23,6 +23,9 @@
     <text x="556" y="193" fill="#a4542b">Turn 3</text>
     <rect x="556" y="208" width="61" height="44" rx="5" fill="#dce9dd"/>
     <path d="M560 248L580 222L591 236L600 228L613 248Z" fill="#65917a"/>
-    <text x="634" y="236">image.png</text>
+    <text x="634" y="236">用户发言 · image.png</text>
+    <text x="264" y="52" font-size="15">附带用户上传的文件</text>
+    <rect x="413" y="36" width="34" height="20" rx="8" fill="#a4542b"/>
+    <rect x="430" y="39" width="14" height="14" rx="5" fill="white"/>
   </g>
 </svg>

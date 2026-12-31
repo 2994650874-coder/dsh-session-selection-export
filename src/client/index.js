@@ -14,9 +14,22 @@ function ExportOverlay() {
     if (sessionId && !dialog.current?.open) dialog.current?.showModal()
   }, [sessionId])
   if (!sessionId) return null
-  const close = () => selectSession(null)
+  function finish() {
+    if (pickerSession === sessionId) selectSession(null)
+  }
+  function close() {
+    const node = dialog.current
+    if (!node?.open) return finish()
+    if (node.hasAttribute('data-closing')) return
+    node.setAttribute('data-closing', '')
+    // Keep the modal mounted until its own transitions finish, including a mid-entry reversal.
+    const transitions = node.getAnimations().filter(animation => animation.transitionProperty)
+    Promise.allSettled(transitions.map(animation => animation.finished)).then(() => {
+      if (dialog.current === node && pickerSession === sessionId) node.close()
+    })
+  }
   return h('dialog', { ref: dialog, className: 'exp-picker', 'aria-label': tRef('panel.title'),
-    onCancel: event => { event.preventDefault(); close() }, onClose: close },
+    onCancel: event => { event.preventDefault(); close() }, onClose: finish },
     h(Panel, { key: sessionId, sessionId, t: tRef, fileActions: actionsRef, onClose: close, useLocaleRevision }))
 }
 

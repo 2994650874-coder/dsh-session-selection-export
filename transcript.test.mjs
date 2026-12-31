@@ -57,6 +57,8 @@ test('the authenticated route returns only projected entries', async () => {
   assert.ok(JSON.stringify(data).includes('运行环境'))
   assert.ok(!JSON.stringify(data).includes('MUST_NOT_EXPORT'))
   assert.ok(!JSON.stringify(data).includes('test-image'))
+  const uploads = data.turns[1].entries.filter(entry => entry.kind === 'attachment')
+  assert.deepEqual(uploads.map(entry => entry.userEntryId), ['user-10', 'user-10'])
   const base = 'http://localhost/api/export-selection/session?sessionId=session-test&attachment='
   const image = await route.fetch(new Request(base + 'attachment-10-0'))
   assert.equal(image.headers.get('content-type'), 'image/png')

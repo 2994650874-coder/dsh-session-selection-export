@@ -63,13 +63,13 @@ export function buildTranscript(events) {
     }
     turn.entries.push({ id: kind + '-' + seq, kind, text, title: label || text.trim().split(/\r?\n/, 1)[0].slice(0, 100), ...extra })
   }
-  function addAttachments(number, seq, content) {
+  function addAttachments(number, seq, content, userEntryId) {
     if (!Array.isArray(content)) return
     content.forEach((block, index) => {
       const ref = block?.attachment
       if (!ref || (block.type !== 'image' && block.type !== 'file')) return
       const name = typeof ref.name === 'string' && ref.name.trim() ? ref.name : '附件'
-      add(number, seq + '-' + index, 'attachment', name, name, { attachment: { type: block.type, ref } })
+      add(number, seq + '-' + index, 'attachment', name, name, { userEntryId, attachment: { type: block.type, ref } })
     })
   }
   for (const event of events ?? []) {
@@ -86,7 +86,7 @@ export function buildTranscript(events) {
       case 'user/message':
         if (data.source?.kind === 'user') {
           add(number, seq, 'user', textOf(data.content))
-          addAttachments(number, seq, data.content)
+          addAttachments(number, seq, data.content, 'user-' + seq)
         } else if (Object.hasOwn(injectedLabels, data.source?.kind)) {
           add(number, seq, 'prompt', textOf(data.content), injectedLabels[data.source.kind])
         }

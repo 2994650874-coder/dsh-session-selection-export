@@ -20,6 +20,7 @@ dsh plugin --profile desktop add ./dsh-session-selection-export-1.0.0.tgz
 | 表头、工具栏顺序、加载和选择状态 | [面板](../src/client/panel.js)、[分类规则](../src/client/selection.js) |
 | 回合树、系统分支、空心或实心节点 | [回合组件](../src/client/turn-picker.js)、[样式](../src/client/styles.js) |
 | 界面中英文及详情页说明 | [界面文案](../src/client/locale.js)、[插件元数据](../locale/) |
+| 格式菜单、键盘操作与收起动画 | [格式选择器](../src/client/format-picker.js) |
 | Markdown 或 HTML 内容、附件怎么嵌入 | [格式化](../src/client/format.js) |
 | 前端请求、读取已选附件、保存文件 | [导出流程](../src/client/export.js) |
 | DSH 会话及附件路由 | [宿主入口](../index.js)、[共用路由地址](../src/route.js) |
@@ -28,10 +29,15 @@ dsh plugin --profile desktop add ./dsh-session-selection-export-1.0.0.tgz
 ### 数据流
 
 1. DSH 原生 `sessionHeader` 菜单提供当前会话 ID，`shell.overlay` 打开本插件的对话框。
-2. 宿主通过 DSH 的认证 Fetch 通道和 `sessionQuery` 读取该会话的已提交事件。日志提取器输出标题、回合及可选条目。附件引用留在宿主，客户端只得到条目编号和名称。
+2. 宿主通过 DSH 的认证 Fetch 通道和 `sessionQuery` 读取该会话的已提交事件。日志提取器输出标题、回合及可选条目。附件引用留在宿主，客户端通过 `userEntryId` 将上传原件关联到用户消息。
 3. 勾选状态仅在面板内保存。开始导出时，再从选中的会话和条目读取附件字节。生成的 Markdown 或 HTML 交给 DSH 文件服务保存，浏览器环境也可下载。
 
-系统分支包含实际记录的提示词、注入上下文、思考文本、工具调用及结果、附件和选定的运行记录字段。请求头内容、未由 DSH 保存的推理和子会话完整日志不会出现在选择面板。建议用 HTML 查看嵌入附件，部分 Markdown 阅读器会屏蔽内嵌资源。
+系统分支包含实际记录的提示词、注入上下文、思考文本、工具调用及结果、非用户附件和选定的运行记录字段。请求头内容、未由 DSH 保存的推理和子会话完整日志不会出现在选择面板。建议用 HTML 查看嵌入附件，部分 Markdown 阅读器会屏蔽内嵌资源。
+
+## 面板交互验证
+
+- 先打开附件开关，再跨轮勾选用户消息。取消其中一轮，检查 HTML 仅嵌入剩余消息的原件。关闭开关后确认格式恢复。全选或系统全选均不能单独带出用户上传原件。
+- 格式菜单与按钮等宽，向上展开，选定后收回。整个面板从上方 12px 处淡入，历时 240ms。用关闭按钮和 Esc 分别验证反向收起，系统开启减少动态效果时直接切换。
 
 ## 维护与验证
 

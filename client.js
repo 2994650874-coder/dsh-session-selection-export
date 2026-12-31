@@ -35,7 +35,7 @@ __export(index_exports, {
   default: () => index_default
 });
 module.exports = __toCommonJS(index_exports);
-var import_react3 = __toESM(require("react"), 1);
+var import_react4 = __toESM(require("react"), 1);
 
 // src/client/locale.js
 var zh = {
@@ -53,6 +53,8 @@ var zh = {
   "panel.chatSelections": "\u5E38\u7528\u9009\u62E9",
   "panel.systemSelections": "\u7CFB\u7EDF\u5185\u5BB9\u9009\u62E9",
   "panel.selectFormat": "\u5BFC\u51FA\u4E3A",
+  "panel.uploads": "\u9644\u5E26\u7528\u6237\u4E0A\u4F20\u7684\u6587\u4EF6",
+  "panel.uploadHint": "\u5C06\u5DF2\u9009\u7528\u6237\u6D88\u606F\u7684\u56FE\u7247\u548C\u6587\u4EF6\u5D4C\u5165 HTML\uFF0C\u652F\u6301\u79BB\u7EBF\u67E5\u770B\u548C\u4E0B\u8F7D",
   "panel.export": "\u5BFC\u51FA",
   "panel.turn": "\u7B2C {n} \u8F6E",
   "panel.sessionContext": "\u4F1A\u8BDD\u7EA7\u8BB0\u5F55",
@@ -92,6 +94,8 @@ var en = {
   "panel.chatSelections": "Common selections",
   "panel.systemSelections": "System selections",
   "panel.selectFormat": "Export as",
+  "panel.uploads": "Include user uploads",
+  "panel.uploadHint": "Embed selected user uploads in HTML for offline viewing and download",
   "panel.export": "Export",
   "panel.turn": "Turn {n}",
   "panel.sessionContext": "Session records",
@@ -148,11 +152,56 @@ var styles = {
   badge: { flex: "0 0 auto", fontSize: "11px", padding: "2px 6px", borderRadius: "10px", background: "var(--dsw-alias-card-fill)", color: "var(--dsw-alias-label-secondary)" },
   center: { flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--dsw-alias-label-secondary)" },
   footer: { display: "flex", alignItems: "center", gap: "10px", padding: "12px 16px", borderTop: "1px solid var(--dsw-alias-border-l2)", flexWrap: "wrap" },
-  select: { padding: "6px 8px", borderRadius: "6px", border: "1px solid var(--dsw-alias-border-l2)", background: "var(--dsw-alias-bg-layer-1)", color: "var(--dsw-alias-label-primary)" },
   primary: { padding: "7px 16px", borderRadius: "6px", border: "none", background: "var(--dsw-alias-button-primary-fill)", color: "var(--dsw-alias-label-primary-foreground)", cursor: "pointer" },
-  notice: { fontSize: "12px", color: "var(--dsw-alias-label-secondary)", wordBreak: "break-all" }
+  notice: { flexBasis: "100%", fontSize: "12px", color: "var(--dsw-alias-label-secondary)", wordBreak: "break-all" }
 };
 var pickerCss = `
+  .exp-format { position: relative; width: 135px; }
+  .exp-format button {
+    display: flex; align-items: center; justify-content: space-between;
+    width: 100%; box-sizing: border-box; height: 32px; padding: 0 9px;
+    border: none; border-radius: 6px; background: transparent;
+    color: inherit; font-size: 13px; cursor: pointer;
+  }
+  .exp-format > button, .exp-format [role=menu] {
+    background: var(--dsw-alias-bg-base); border-radius: 10px;
+    border: 1px solid var(--dsw-alias-border-l2);
+  }
+  .exp-format > button[aria-expanded=true] { border-color: var(--exp-selection-ink); }
+  .exp-format > button:enabled::after {
+    content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-2px) rotate(45deg); transition: transform 180ms;
+  }
+  .exp-format > button[aria-expanded=true]::after { transform: translateY(2px) rotate(225deg); }
+  .exp-format [role=menu] {
+    position: absolute; bottom: calc(100% + 6px); left: 0; width: 100%; z-index: 2;
+    box-sizing: border-box; padding: 4px; box-shadow: 0 4px 16px #0002;
+    transform: translateY(10px); opacity: 0; visibility: hidden; pointer-events: none;
+    transition: transform 180ms ease, opacity 180ms ease, visibility 180ms;
+  }
+  .exp-format [aria-hidden=false] {
+    visibility: visible; opacity: 1; transform: translateY(0); pointer-events: auto;
+  }
+  .exp-format [aria-checked=true] { color: var(--exp-selection-ink); }
+  .exp-format [aria-checked=true]::after { content: '\u2713'; }
+  .exp-format button:enabled:hover { background: var(--dsw-alias-interactive-bg-hover); }
+  .exp-uploads { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 13px; cursor: pointer; }
+  .exp-uploads input {
+    appearance: none; width: 34px; height: 20px; padding: 3px; margin: 0;
+    box-sizing: border-box; background: var(--dsw-alias-label-secondary); border-radius: 8px;
+    cursor: pointer; transition: background 180ms;
+  }
+  .exp-uploads input::before {
+    content: ''; display: block; width: 14px; height: 14px; background: white;
+    border-radius: 5px; transition: transform 180ms ease;
+  }
+  .exp-uploads input:checked { background: var(--exp-selection-ink); }
+  .exp-uploads input:checked::before { transform: translateX(14px); }
+  .exp-uploads:has(:disabled), .exp-format button:disabled { opacity: .55; cursor: default; }
+  @media (prefers-reduced-motion: reduce) {
+    .exp-format [role=menu], .exp-format > button::after, .exp-uploads input, .exp-uploads input::before { transition: none; }
+  }
+
             .exp-toggle { padding: 5px 10px; font-size: 12px; border-radius: 14px;
               border: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-1);
               color: var(--dsw-alias-label-primary); cursor: pointer; }
@@ -167,7 +216,23 @@ var pickerCss = `
               max-width: none; max-height: none; overflow: hidden; border-radius: 12px;
               border: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-1);
               color: var(--dsw-alias-label-primary); box-shadow: 0 12px 32px #0003; }
-            .exp-picker::backdrop { background: #0004; }
+  .exp-picker::backdrop { background: #0004; }
+  @media (prefers-reduced-motion: no-preference) {
+    .exp-picker[open] {
+      opacity: 1; transform: translateY(0);
+      transition: transform 240ms ease-out, opacity 240ms ease-out;
+    }
+    .exp-picker[open]::backdrop { transition: background-color 240ms ease-out; }
+    .exp-picker[open][data-closing] {
+      opacity: 0; transform: translateY(-12px); pointer-events: none;
+      transition-timing-function: ease-in;
+    }
+    .exp-picker[open][data-closing]::backdrop { background-color: transparent; transition-timing-function: ease-in; }
+    @starting-style {
+      .exp-picker[open] { opacity: 0; transform: translateY(-12px); }
+      .exp-picker[open]::backdrop { background-color: transparent; }
+    }
+  }
             .exp-turn { --exp-branch: color-mix(in srgb, var(--dsw-alias-label-secondary) 48%, transparent);
               --exp-indent: 21px; --exp-mid: 16px; }
             .exp-tree-row { position: relative; height: calc(2 * var(--exp-mid)); }
@@ -209,7 +274,7 @@ var pickerCss = `
           `;
 
 // src/client/panel.js
-var import_react2 = __toESM(require("react"), 1);
+var import_react3 = __toESM(require("react"), 1);
 
 // src/route.js
 var EXPORT_SESSION_ROUTE = "/api/export-selection/session";
@@ -361,24 +426,94 @@ function chosenCount(selected) {
   return Object.values(selected).filter((value) => value === true).length;
 }
 
-// src/client/turn-picker.js
+// src/client/format-picker.js
 var import_react = __toESM(require("react"), 1);
 var h = import_react.default.createElement;
+function FormatPicker({ format, setFormat, locked, t }) {
+  const [open, setOpen] = import_react.default.useState(false);
+  const trigger = import_react.default.useRef(null);
+  const root = import_react.default.useRef(null);
+  const value = locked ? "html" : format;
+  import_react.default.useEffect(() => {
+    if (!open) return;
+    function outside(event) {
+      if (!root.current?.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [open]);
+  function close() {
+    setOpen(false);
+    trigger.current.focus();
+  }
+  function navigate(event) {
+    if (open && event.key === "Escape") {
+      event.preventDefault();
+      close();
+    }
+    if (locked || !["ArrowDown", "ArrowUp"].includes(event.key)) return;
+    event.preventDefault();
+    setOpen(true);
+    const options = root.current.querySelectorAll('[role="menuitemradio"]');
+    const index = Array.from(options).indexOf(event.target);
+    const next = index < 0 ? Number(event.key === "ArrowUp") : 1 - index;
+    requestAnimationFrame(() => options[next].focus());
+  }
+  return h(
+    "div",
+    {
+      ref: root,
+      className: "exp-format",
+      onKeyDown: navigate,
+      onBlur: (event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }
+    },
+    h("button", {
+      ref: trigger,
+      type: "button",
+      disabled: locked,
+      "aria-expanded": open,
+      "aria-haspopup": "menu",
+      "aria-label": t("panel.selectFormat") + " " + t("format." + value),
+      onClick: () => setOpen(!open)
+    }, t("format." + value)),
+    h(
+      "div",
+      { role: "menu", "aria-label": t("panel.selectFormat"), "aria-hidden": !open },
+      ["md", "html"].map((option) => h("button", {
+        key: option,
+        type: "button",
+        role: "menuitemradio",
+        tabIndex: open ? 0 : -1,
+        "aria-checked": option === value,
+        onClick: () => {
+          setFormat(option);
+          close();
+        }
+      }, t("format." + option)))
+    )
+  );
+}
+
+// src/client/turn-picker.js
+var import_react2 = __toESM(require("react"), 1);
+var h2 = import_react2.default.createElement;
 function firstSentence(text) {
   const firstLine = text.trim().split(/\r?\n/, 1)[0];
   return firstLine.match(/^.*?(?:[。！？!?]|\.(?=\s|$)|$)/u)?.[0] ?? firstLine;
 }
 function TurnPicker({ turn, selected, toggle, t }) {
-  const [expanded, setExpanded] = import_react.default.useState(false);
-  const branchId = import_react.default.useId();
+  const [expanded, setExpanded] = import_react2.default.useState(false);
+  const branchId = import_react2.default.useId();
   function checkbox(entries, label) {
     const ids = entries.map((entry) => entry.id);
     const checked = ids.length > 0 && ids.every((id) => selected[id] === true);
     const partial = !checked && ids.some((id) => selected[id] === true);
-    return h(
+    return h2(
       "span",
       { className: "exp-tree-check" },
-      h("input", {
+      h2("input", {
         type: "checkbox",
         checked,
         disabled: !ids.length,
@@ -388,18 +523,18 @@ function TurnPicker({ turn, selected, toggle, t }) {
         },
         onChange: () => toggle(ids, !checked)
       }),
-      h("span", { className: "exp-tree-dot", "aria-hidden": true })
+      h2("span", { className: "exp-tree-dot", "aria-hidden": true })
     );
   }
   function previewRow(entries, label, entry = entries[0]) {
     const sentence = entry ? firstSentence(entry.text) : "";
     const preview = entry ? sentence + (sentence !== entry.text.trim() ? "\u2026" : "") : t("panel.emptyGroup");
-    return h(
+    return h2(
       "label",
       { className: "exp-tree-row", style: styles.row },
       checkbox(entries, label),
-      h("span", { style: styles.badge }, label),
-      h("span", { style: styles.rowText, title: sentence }, preview)
+      h2("span", { style: styles.badge }, label),
+      h2("span", { style: styles.rowText, title: sentence }, preview)
     );
   }
   const user = turn.entries.filter((entry) => entry.kind === "user");
@@ -407,27 +542,27 @@ function TurnPicker({ turn, selected, toggle, t }) {
   const system = turn.entries.filter(isSystemEntry);
   const turnLabel = turn.number ? t("panel.turn", { n: String(turn.number) }) : t("panel.sessionContext");
   const systemLabel = t("panel.groupSystem");
-  return h(
+  return h2(
     "section",
     { className: "exp-turn", style: styles.turn },
-    h(
+    h2(
       "label",
       { className: "exp-tree-row exp-tree-parent", style: { ...styles.row, ...styles.turnLabel } },
       checkbox(turn.entries, turnLabel),
       turnLabel
     ),
-    h(
+    h2(
       "ul",
       { className: "exp-tree-children" },
-      turn.number ? h("li", null, previewRow(user, t("panel.groupUser"))) : null,
-      h(
+      turn.number ? h2("li", null, previewRow(user, t("panel.groupUser"))) : null,
+      h2(
         "li",
         null,
-        h(
+        h2(
           "div",
           { className: "exp-tree-row" + (expanded ? " exp-tree-parent" : ""), style: styles.row },
           checkbox(system, systemLabel),
-          system.length ? h(
+          system.length ? h2(
             "button",
             {
               type: "button",
@@ -436,47 +571,48 @@ function TurnPicker({ turn, selected, toggle, t }) {
               "aria-controls": branchId,
               onClick: () => setExpanded((value) => !value)
             },
-            h("span", { style: styles.badge }, systemLabel),
-            h("span", { style: styles.systemCount }, system.length),
-            h("span", { className: "exp-system-caret", "aria-hidden": true }, "\u203A")
-          ) : h(
-            import_react.default.Fragment,
+            h2("span", { style: styles.badge }, systemLabel),
+            h2("span", { style: styles.systemCount }, system.length),
+            h2("span", { className: "exp-system-caret", "aria-hidden": true }, "\u203A")
+          ) : h2(
+            import_react2.default.Fragment,
             null,
-            h("span", { style: styles.badge }, systemLabel),
-            h("span", { style: styles.rowText }, t("panel.emptyGroup"))
+            h2("span", { style: styles.badge }, systemLabel),
+            h2("span", { style: styles.rowText }, t("panel.emptyGroup"))
           )
         ),
-        h(
+        h2(
           "ul",
           { id: branchId, className: "exp-tree-children", hidden: !expanded },
-          expanded ? system.map((entry) => h(
+          expanded ? system.map((entry) => h2(
             "li",
             { key: entry.id },
-            h(
+            h2(
               "label",
               { className: "exp-tree-row", style: styles.row },
               checkbox([entry], entry.title),
-              h("span", { style: styles.badge }, t(`kind.${entry.kind}`)),
-              h("span", { style: styles.rowText, title: entry.title }, entry.title)
+              h2("span", { style: styles.badge }, t(`kind.${entry.kind}`)),
+              h2("span", { style: styles.rowText, title: entry.title }, entry.title)
             )
           )) : null
         )
       ),
-      turn.number ? h("li", null, previewRow(replies, t("panel.groupReply"), replies.at(-1))) : null
+      turn.number ? h2("li", null, previewRow(replies, t("panel.groupReply"), replies.at(-1))) : null
     )
   );
 }
 
 // src/client/panel.js
-var h2 = import_react2.default.createElement;
+var h3 = import_react3.default.createElement;
 function Panel({ sessionId, t, fileActions, onClose, useLocaleRevision: useLocaleRevision2 }) {
   useLocaleRevision2();
-  const [state, setState] = import_react2.default.useState({ phase: "loading", turns: [] });
-  const [selected, setSelected] = import_react2.default.useState({});
-  const [format, setFormat] = import_react2.default.useState("md");
-  const [notice, setNotice] = import_react2.default.useState("");
-  const [busy, setBusy] = import_react2.default.useState(false);
-  import_react2.default.useEffect(() => {
+  const [state, setState] = import_react3.default.useState({ phase: "loading", turns: [] });
+  const [selected, setSelected] = import_react3.default.useState({});
+  const [format, setFormat] = import_react3.default.useState("md");
+  const [locked, setIncludeUploads] = import_react3.default.useState(false);
+  const [notice, setNotice] = import_react3.default.useState("");
+  const [busy, setBusy] = import_react3.default.useState(false);
+  import_react3.default.useEffect(() => {
     let alive = true;
     setState({ phase: "loading", turns: [] });
     setSelected({});
@@ -501,11 +637,17 @@ function Panel({ sessionId, t, fileActions, onClose, useLocaleRevision: useLocal
       controller.abort();
     };
   }, [sessionId]);
-  const entries = import_react2.default.useMemo(
-    () => state.turns.flatMap((turn) => turn.entries),
-    [state.turns]
+  const turns = import_react3.default.useMemo(() => state.turns.map((turn) => ({
+    ...turn,
+    entries: turn.entries.filter((entry) => !entry.userEntryId)
+  })), [state.turns]);
+  const entries = import_react3.default.useMemo(() => turns.flatMap((turn) => turn.entries), [turns]);
+  const uploads = import_react3.default.useMemo(
+    () => state.turns.flatMap((turn) => turn.entries.filter((entry) => entry.userEntryId && selected[entry.userEntryId])),
+    [state.turns, selected]
   );
   function toggle(ids, on) {
+    setNotice("");
     setSelected((current) => {
       const next = { ...current };
       for (const id of ids) {
@@ -520,7 +662,19 @@ function Panel({ sessionId, t, fileActions, onClose, useLocaleRevision: useLocal
     setBusy(true);
     setNotice("");
     try {
-      const result = await saveSelection({ sessionId, sessionTitle: state.title, turns: state.turns, selected, format, fileActions, t });
+      const selection = { ...selected };
+      if (locked) {
+        for (const upload of uploads) selection[upload.id] = true;
+      }
+      const result = await saveSelection({
+        sessionId,
+        sessionTitle: state.title,
+        turns: state.turns,
+        selected: selection,
+        format: locked ? "html" : format,
+        fileActions,
+        t
+      });
       if (result?.status === "saved") setNotice(t("panel.saved", { path: result.path }));
       if (result?.status === "requested") setNotice(t("panel.requested"));
     } catch (error) {
@@ -533,7 +687,7 @@ function Panel({ sessionId, t, fileActions, onClose, useLocaleRevision: useLocal
     const ids = entries.filter(include).map((entry) => entry.id);
     const checked = ids.length > 0 && ids.every((id) => selected[id] === true);
     const partial = !checked && ids.some((id) => selected[id] === true);
-    return h2("button", {
+    return h3("button", {
       type: "button",
       key,
       className: "exp-toggle",
@@ -543,71 +697,90 @@ function Panel({ sessionId, t, fileActions, onClose, useLocaleRevision: useLocal
     }, t(key));
   }
   const sessionLabel = t("panel.subtitle", { id: String(sessionId) });
-  return h2("div", { className: "exp-panel", style: styles.panel }, [
-    h2(
+  return h3("div", { className: "exp-panel", style: styles.panel }, [
+    h3(
       "div",
       { key: "head", style: styles.head },
-      h2("span", { style: styles.sessionLabel, title: sessionLabel }, sessionLabel),
-      h2(
+      h3("span", { style: styles.sessionLabel, title: sessionLabel }, sessionLabel),
+      h3(
         "div",
         { style: styles.headActions },
         toggleButton("panel.all", () => true),
-        h2("button", { type: "button", className: "exp-toggle", onClick: onClose }, t("panel.close"))
+        h3("button", { type: "button", className: "exp-toggle", onClick: onClose }, t("panel.close"))
       )
     ),
-    h2(
+    h3(
       "div",
       { key: "bulk", style: styles.bulk },
-      h2(
+      h3(
         "div",
         { role: "group", "aria-label": t("panel.chatSelections"), style: styles.bulkRow },
         CHAT_SELECTIONS.map(([key, include]) => toggleButton(key, include))
       ),
-      h2(
+      h3(
         "div",
         { role: "group", "aria-label": t("panel.systemSelections"), style: styles.bulkRow },
         SYSTEM_SELECTIONS.map(([key, include]) => toggleButton(key, include))
       )
     ),
-    state.phase === "loading" ? h2("div", { key: "load", style: styles.center }, t("panel.loading")) : state.phase === "error" ? h2("div", { key: "err", style: styles.center }, t("panel.error", { reason: state.reason })) : entries.length === 0 ? h2("div", { key: "empty", style: styles.center }, t("panel.noEntries")) : h2(
+    state.phase === "loading" ? h3("div", { key: "load", style: styles.center }, t("panel.loading")) : state.phase === "error" ? h3("div", { key: "err", style: styles.center }, t("panel.error", { reason: state.reason })) : entries.length === 0 ? h3("div", { key: "empty", style: styles.center }, t("panel.noEntries")) : h3(
       "div",
       { key: "list", style: styles.list },
-      state.turns.map((turn) => h2(TurnPicker, { key: turn.number, turn, selected, toggle, t }))
+      turns.map((turn) => h3(TurnPicker, { key: turn.number, turn, selected, toggle, t }))
     ),
-    h2("div", { key: "foot", style: styles.footer }, [
-      h2("select", {
-        value: format,
-        onChange: (event) => setFormat(event.target.value),
-        style: styles.select,
-        "aria-label": t("panel.selectFormat")
-      }, [
-        h2("option", { key: "md", value: "md" }, t("format.md")),
-        h2("option", { key: "html", value: "html" }, t("format.html"))
-      ]),
-      h2("button", {
+    h3("div", { key: "foot", style: styles.footer }, [
+      h3(FormatPicker, { key: "format", format, setFormat, locked, t }),
+      h3("button", {
         type: "button",
+        key: "export",
         onClick: doExport,
         disabled: busy || chosenCount(selected) === 0,
         style: styles.primary
       }, t("panel.export")),
-      notice !== "" ? h2("span", { key: "notice", style: styles.notice }, notice) : null
+      h3("label", {
+        key: "uploads",
+        className: "exp-uploads",
+        title: t("panel.uploadHint")
+      }, t("panel.uploads"), h3("input", {
+        type: "checkbox",
+        role: "switch",
+        checked: locked,
+        disabled: busy,
+        onChange: (event) => {
+          setNotice("");
+          setIncludeUploads(event.target.checked);
+        }
+      })),
+      notice !== "" ? h3("span", { key: "notice", style: styles.notice }, notice) : null
     ])
   ]);
 }
 
 // src/client/index.js
-var h3 = import_react3.default.createElement;
+var h4 = import_react4.default.createElement;
 var NS = "export-selection";
 var PANEL_ID = "export-selection:picker";
 function ExportOverlay() {
-  const sessionId = import_react3.default.useSyncExternalStore(subscribePicker, () => pickerSession);
-  const dialog = import_react3.default.useRef(null);
-  import_react3.default.useEffect(() => {
+  const sessionId = import_react4.default.useSyncExternalStore(subscribePicker, () => pickerSession);
+  const dialog = import_react4.default.useRef(null);
+  import_react4.default.useEffect(() => {
     if (sessionId && !dialog.current?.open) dialog.current?.showModal();
   }, [sessionId]);
   if (!sessionId) return null;
-  const close = () => selectSession(null);
-  return h3(
+  function finish() {
+    if (pickerSession === sessionId) selectSession(null);
+  }
+  function close() {
+    const node = dialog.current;
+    if (!node?.open) return finish();
+    if (node.hasAttribute("data-closing")) return;
+    node.setAttribute("data-closing", "");
+    const transitions = node.getAnimations().filter((animation) => animation.transitionProperty);
+    Promise.allSettled(transitions.map((animation) => animation.finished)).then(() => {
+      if (dialog.current === node && pickerSession === sessionId) node.close();
+    });
+  }
+  return h4(
     "dialog",
     {
       ref: dialog,
@@ -617,9 +790,9 @@ function ExportOverlay() {
         event.preventDefault();
         close();
       },
-      onClose: close
+      onClose: finish
     },
-    h3(Panel, { key: sessionId, sessionId, t: tRef, fileActions: actionsRef, onClose: close, useLocaleRevision })
+    h4(Panel, { key: sessionId, sessionId, t: tRef, fileActions: actionsRef, onClose: close, useLocaleRevision })
   );
 }
 var pickerSession = null;
@@ -636,8 +809,8 @@ var tRef = () => "";
 var actionsRef;
 var localeRef;
 function useLocaleRevision() {
-  const [, force] = import_react3.default.useState(0);
-  import_react3.default.useEffect(() => {
+  const [, force] = import_react4.default.useState(0);
+  import_react4.default.useEffect(() => {
     if (localeRef === void 0 || typeof localeRef.subscribe !== "function") return () => {
     };
     return localeRef.subscribe(() => force((value) => value + 1));

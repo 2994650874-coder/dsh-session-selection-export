@@ -16,12 +16,57 @@ export const styles = {
   badge: { flex: '0 0 auto', fontSize: '11px', padding: '2px 6px', borderRadius: '10px', background: 'var(--dsw-alias-card-fill)', color: 'var(--dsw-alias-label-secondary)' },
   center: { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--dsw-alias-label-secondary)' },
   footer: { display: 'flex', alignItems: 'center', gap: '10px', padding: '12px 16px', borderTop: '1px solid var(--dsw-alias-border-l2)', flexWrap: 'wrap' },
-  select: { padding: '6px 8px', borderRadius: '6px', border: '1px solid var(--dsw-alias-border-l2)', background: 'var(--dsw-alias-bg-layer-1)', color: 'var(--dsw-alias-label-primary)' },
   primary: { padding: '7px 16px', borderRadius: '6px', border: 'none', background: 'var(--dsw-alias-button-primary-fill)', color: 'var(--dsw-alias-label-primary-foreground)', cursor: 'pointer' },
-  notice: { fontSize: '12px', color: 'var(--dsw-alias-label-secondary)', wordBreak: 'break-all' },
+  notice: { flexBasis: '100%', fontSize: '12px', color: 'var(--dsw-alias-label-secondary)', wordBreak: 'break-all' },
 }
 
 export const pickerCss = `
+  .exp-format { position: relative; width: 135px; }
+  .exp-format button {
+    display: flex; align-items: center; justify-content: space-between;
+    width: 100%; box-sizing: border-box; height: 32px; padding: 0 9px;
+    border: none; border-radius: 6px; background: transparent;
+    color: inherit; font-size: 13px; cursor: pointer;
+  }
+  .exp-format > button, .exp-format [role=menu] {
+    background: var(--dsw-alias-bg-base); border-radius: 10px;
+    border: 1px solid var(--dsw-alias-border-l2);
+  }
+  .exp-format > button[aria-expanded=true] { border-color: var(--exp-selection-ink); }
+  .exp-format > button:enabled::after {
+    content: ''; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-2px) rotate(45deg); transition: transform 180ms;
+  }
+  .exp-format > button[aria-expanded=true]::after { transform: translateY(2px) rotate(225deg); }
+  .exp-format [role=menu] {
+    position: absolute; bottom: calc(100% + 6px); left: 0; width: 100%; z-index: 2;
+    box-sizing: border-box; padding: 4px; box-shadow: 0 4px 16px #0002;
+    transform: translateY(10px); opacity: 0; visibility: hidden; pointer-events: none;
+    transition: transform 180ms ease, opacity 180ms ease, visibility 180ms;
+  }
+  .exp-format [aria-hidden=false] {
+    visibility: visible; opacity: 1; transform: translateY(0); pointer-events: auto;
+  }
+  .exp-format [aria-checked=true] { color: var(--exp-selection-ink); }
+  .exp-format [aria-checked=true]::after { content: '✓'; }
+  .exp-format button:enabled:hover { background: var(--dsw-alias-interactive-bg-hover); }
+  .exp-uploads { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 13px; cursor: pointer; }
+  .exp-uploads input {
+    appearance: none; width: 34px; height: 20px; padding: 3px; margin: 0;
+    box-sizing: border-box; background: var(--dsw-alias-label-secondary); border-radius: 8px;
+    cursor: pointer; transition: background 180ms;
+  }
+  .exp-uploads input::before {
+    content: ''; display: block; width: 14px; height: 14px; background: white;
+    border-radius: 5px; transition: transform 180ms ease;
+  }
+  .exp-uploads input:checked { background: var(--exp-selection-ink); }
+  .exp-uploads input:checked::before { transform: translateX(14px); }
+  .exp-uploads:has(:disabled), .exp-format button:disabled { opacity: .55; cursor: default; }
+  @media (prefers-reduced-motion: reduce) {
+    .exp-format [role=menu], .exp-format > button::after, .exp-uploads input, .exp-uploads input::before { transition: none; }
+  }
+
             .exp-toggle { padding: 5px 10px; font-size: 12px; border-radius: 14px;
               border: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-1);
               color: var(--dsw-alias-label-primary); cursor: pointer; }
@@ -36,7 +81,23 @@ export const pickerCss = `
               max-width: none; max-height: none; overflow: hidden; border-radius: 12px;
               border: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-1);
               color: var(--dsw-alias-label-primary); box-shadow: 0 12px 32px #0003; }
-            .exp-picker::backdrop { background: #0004; }
+  .exp-picker::backdrop { background: #0004; }
+  @media (prefers-reduced-motion: no-preference) {
+    .exp-picker[open] {
+      opacity: 1; transform: translateY(0);
+      transition: transform 240ms ease-out, opacity 240ms ease-out;
+    }
+    .exp-picker[open]::backdrop { transition: background-color 240ms ease-out; }
+    .exp-picker[open][data-closing] {
+      opacity: 0; transform: translateY(-12px); pointer-events: none;
+      transition-timing-function: ease-in;
+    }
+    .exp-picker[open][data-closing]::backdrop { background-color: transparent; transition-timing-function: ease-in; }
+    @starting-style {
+      .exp-picker[open] { opacity: 0; transform: translateY(-12px); }
+      .exp-picker[open]::backdrop { background-color: transparent; }
+    }
+  }
             .exp-turn { --exp-branch: color-mix(in srgb, var(--dsw-alias-label-secondary) 48%, transparent);
               --exp-indent: 21px; --exp-mid: 16px; }
             .exp-tree-row { position: relative; height: calc(2 * var(--exp-mid)); }
