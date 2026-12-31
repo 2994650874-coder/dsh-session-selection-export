@@ -1,16 +1,30 @@
 # 开发与测试
 
-从本仓库检出源码，在仓库目录执行：
+从本仓库检出源码，在仓库目录用 PowerShell 执行以下命令。
 
-```sh
+```powershell
 npm ci
 npm run build
 npm test
-npm pack
-dsh plugin --profile desktop add ./dsh-session-selection-export-1.0.0.tgz
+$archive = npm pack --silent
+dsh plugin --profile desktop add "./$archive"
 ```
 
 安装包带有已构建的 `client.js`。只安装 tarball 时不需要 Node 构建依赖。改用 Web profile 时，将 `desktop` 替换为对应的 profile 名。
+
+## 版本管理
+
+以 package.json 的「主版本.次版本.修订版本」为准。每批交付按影响最大的改动升一次，右侧各位归零。
+
+| 改动 | 命令 | 示例 |
+| --- | --- | --- |
+| 大功能、核心流程重构或不兼容变更 | npm version major --no-git-tag-version | 1.3.2 → 2.0.0 |
+| 新增常规功能或明显的交互升级 | npm version minor --no-git-tag-version | 1.0.0 → 1.1.0 |
+| 修复缺陷、微调样式或其他小改动 | npm version patch --no-git-tag-version | 1.1.0 → 1.1.1 |
+
+用户附件独立开关、HTML 锁定、格式菜单和面板动画一起交付，合并计为一次次版本更新（1.1.0）。同批调试期间的修复不重复升版。仅修改仓库文档或展示图时默认跳过。
+
+提交前核对 package.json 和 package-lock.json 的根版本，运行 npm test、npm run check:client 和 npm pack --dry-run，确认安装包文件名匹配新版本。
 
 ## 模块详解
 
