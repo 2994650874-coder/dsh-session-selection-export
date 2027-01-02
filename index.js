@@ -26,12 +26,23 @@ export function apply(ctx) {
       path: EXPORT_SESSION_ROUTE,
       methods: ['GET'],
       requestBody: 'buffered',
-      fetch: (request) => readSession(request, query, () => scope.get?.('attachments')),
+      fetch: (request) => readSession(request, query, scope),
     }), 'export-selection: session log read route')
   })
 }
 
-async function readSession(request, query, attachments) {
+async function optionalProjectName(scope, sessionId) {
+  try {
+    const registry = scope.get?.('projectRegistry')
+    const project = await registry?.projectOfSession?.(sessionId)
+    return typeof project?.name === 'string' ? project.name.trim() : ''
+  } catch {
+    // Project metadata is optional even when the registry is reloading.
+    return ''
+  }
+}
+
+async function readSession(request, query, scope) {
   let sessionId
   let attachmentId
   try {
@@ -50,7 +61,7 @@ async function readSession(request, query, attachments) {
     if (attachmentId) {
       const entry = transcript.turns.flatMap(turn => turn.entries).find(item => item.id === attachmentId && item.attachment)
       if (!entry) return jsonError(404, 'attachment not found in this session')
-      const service = attachments()
+      const service = scope.get?.('attachments')
       if (!service) return jsonError(503, 'attachment storage unavailable')
       const { type, ref } = entry.attachment
       const mime = type === 'image' && /^image\/(png|jpeg|webp|gif|avif)$/.test(ref.mediaType)
@@ -63,6 +74,7 @@ async function readSession(request, query, attachments) {
     return json({
       session: {
         id: snapshot.session?.id ?? sessionId,
+        projectName: await optionalProjectName(scope, sessionId),
         title: transcript.title || snapshot.session?.title || '',
       },
       turns: transcript.turns.map(turn => ({ ...turn, entries: turn.entries.map(({ attachment, ...entry }) => entry) })),

@@ -15,12 +15,20 @@ export const styles = {
   rowText: { flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '13px' },
   badge: { flex: '0 0 auto', fontSize: '11px', padding: '2px 6px', borderRadius: '10px', background: 'var(--dsw-alias-card-fill)', color: 'var(--dsw-alias-label-secondary)' },
   center: { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--dsw-alias-label-secondary)' },
-  footer: { display: 'flex', alignItems: 'center', gap: '10px', padding: '12px 16px', borderTop: '1px solid var(--dsw-alias-border-l2)', flexWrap: 'wrap' },
+  footer: { display: 'flex', alignItems: 'center', gap: '10px', padding: '12px 16px', borderTop: '1px solid var(--dsw-alias-border-l2)', whiteSpace: 'nowrap' },
   primary: { padding: '7px 16px', borderRadius: '6px', border: 'none', background: 'var(--dsw-alias-button-primary-fill)', color: 'var(--dsw-alias-label-primary-foreground)', cursor: 'pointer' },
-  notice: { flexBasis: '100%', fontSize: '12px', color: 'var(--dsw-alias-label-secondary)', wordBreak: 'break-all' },
+  notice: { flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', fontSize: '12px', color: 'var(--dsw-alias-label-secondary)' },
 }
 
 export const pickerCss = `
+  .exp-notice { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @keyframes exp-reveal {
+    from { opacity: 0; clip-path: inset(0 100% 0 0); }
+    to { opacity: 1; clip-path: inset(0); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .exp-notice, .exp-message { animation: exp-reveal 240ms cubic-bezier(.2,.75,.25,1); }
+  }
   .exp-format { position: relative; width: 135px; }
   .exp-format button {
     display: flex; align-items: center; justify-content: space-between;
@@ -51,6 +59,9 @@ export const pickerCss = `
   .exp-format [aria-checked=true]::after { content: '✓'; }
   .exp-format button:enabled:hover { background: var(--dsw-alias-interactive-bg-hover); }
   .exp-uploads { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 13px; cursor: pointer; }
+  @media (max-width: 575px) {
+    .exp-uploads { font-size: 0; gap: 0; }
+  }
   .exp-uploads input {
     appearance: none; width: 34px; height: 20px; padding: 3px; margin: 0;
     box-sizing: border-box; background: var(--dsw-alias-label-secondary); border-radius: 8px;

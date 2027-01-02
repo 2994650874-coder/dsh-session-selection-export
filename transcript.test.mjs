@@ -38,7 +38,8 @@ test('the authenticated route returns only projected entries', async () => {
     connection: { fetch: { register(item) { route = item } } },
     sessionQuery: { async readSession() { return { events } } },
     effect(run) { run() },
-    get: key => key === 'attachments' ? {
+    get: key => key === 'projectRegistry' ? { projectOfSession: () => ({ name: '测试项目' }) }
+      : key === 'attachments' ? {
       async readImage(ref) {
         assert.equal(ref.attachmentId, 'test-image')
         return { data: Uint8Array.of(137, 80, 78, 71) }
@@ -52,6 +53,7 @@ test('the authenticated route returns only projected entries', async () => {
   apply({ inject(_deps, callback) { callback(scope) } })
   const response = await route.fetch(new Request('http://localhost/api/export-selection/session?sessionId=session-test'))
   const data = await response.json()
+  assert.equal(data.session.projectName, '测试项目')
   assert.equal(data.session.title, '测试会话')
   assert.ok(!('events' in data))
   assert.ok(JSON.stringify(data).includes('运行环境'))
@@ -66,4 +68,27 @@ test('the authenticated route returns only projected entries', async () => {
   const file = await route.fetch(new Request(base + 'attachment-10-1'))
   assert.deepEqual([...new Uint8Array(await file.arrayBuffer())], [65, 66])
   assert.equal((await route.fetch(new Request(base + 'attachment-12-0'))).status, 404)
+})
+
+test('export still reads the session without a usable project', async () => {
+  for (const registry of [
+    undefined,
+    { projectOfSession: () => undefined },
+    { projectOfSession: async () => { throw Error('offline') } },
+  ]) {
+    let route
+    apply({ inject(_deps, callback) {
+      callback({
+        sessionQuery: { readSession: async () => ({ events }) },
+        get: () => registry,
+        connection: { fetch: { register(item) { route = item } } },
+        effect(run) { run() },
+      })
+    } })
+    const response = await route.fetch(new Request('http://localhost/api/export-selection/session?sessionId=session-test'))
+    assert.equal(response.status, 200)
+    const { session } = await response.json()
+    assert.equal(session.projectName, '')
+    assert.equal(session.title, '测试会话')
+  }
 })

@@ -14,6 +14,7 @@ export function Panel({ sessionId, t, fileActions, onClose, useLocaleRevision })
   const [format, setFormat] = React.useState('md')
   const [locked, setIncludeUploads] = React.useState(false)
   const [notice, setNotice] = React.useState('')
+  const [attempt, setAttempt] = React.useState(0)
   const [busy, setBusy] = React.useState(false)
 
   React.useEffect(() => {
@@ -34,7 +35,7 @@ export function Panel({ sessionId, t, fileActions, onClose, useLocaleRevision })
         return response.json()
       })
       .then((log) => {
-        if (alive) setState({ phase: 'ready', turns: log.turns ?? [], title: log.session?.title })
+        if (alive) setState({ phase: 'ready', turns: log.turns ?? [], title: log.session?.title, projectName: log.session?.projectName })
       })
       .catch((error) => {
         if (alive && !controller.signal.aborted) {
@@ -68,6 +69,7 @@ export function Panel({ sessionId, t, fileActions, onClose, useLocaleRevision })
 
   async function doExport() {
     if (chosenCount(selected) === 0) return
+    setAttempt(value => value + 1)
     setBusy(true)
     setNotice('')
     try {
@@ -76,7 +78,7 @@ export function Panel({ sessionId, t, fileActions, onClose, useLocaleRevision })
         for (const upload of uploads) selection[upload.id] = true
       }
       const result = await saveSelection({
-        sessionId, sessionTitle: state.title, turns: state.turns,
+        sessionId, sessionTitle: state.title, projectName: state.projectName, turns: state.turns,
         selected: selection, format: locked ? 'html' : format, fileActions, t,
       })
       if (result?.status === 'saved') setNotice(t('panel.saved', { path: result.path }))
@@ -102,6 +104,7 @@ export function Panel({ sessionId, t, fileActions, onClose, useLocaleRevision })
     }, t(key))
   }
 
+  const status = notice || (locked && !uploads.length ? t('panel.noUploads') : '')
   const sessionLabel = t('panel.subtitle', { id: String(sessionId) })
   return h('div', { className: 'exp-panel', style: styles.panel }, [
     h('div', { key: 'head', style: styles.head },
@@ -115,11 +118,11 @@ export function Panel({ sessionId, t, fileActions, onClose, useLocaleRevision })
       h('div', { role: 'group', 'aria-label': t('panel.systemSelections'), style: styles.bulkRow },
         SYSTEM_SELECTIONS.map(([key, include]) => toggleButton(key, include)))),
     state.phase === 'loading'
-      ? h('div', { key: 'load', style: styles.center }, t('panel.loading'))
+      ? h('div', { key: 'load', className: 'exp-message', style: styles.center }, t('panel.loading'))
       : state.phase === 'error'
-        ? h('div', { key: 'err', style: styles.center }, t('panel.error', { reason: state.reason }))
+        ? h('div', { key: 'err', className: 'exp-message', style: styles.center }, t('panel.error', { reason: state.reason }))
         : entries.length === 0
-          ? h('div', { key: 'empty', style: styles.center }, t('panel.noEntries'))
+          ? h('div', { key: 'empty', className: 'exp-message', style: styles.center }, t('panel.noEntries'))
           : h('div', { key: 'list', style: styles.list },
             turns.map(turn => h(TurnPicker, { key: turn.number, turn, selected, toggle, t })),
           ),
@@ -131,6 +134,8 @@ export function Panel({ sessionId, t, fileActions, onClose, useLocaleRevision })
         disabled: busy || chosenCount(selected) === 0,
         style: styles.primary,
       }, t('panel.export')),
+      h('span', { key: 'notice', role: 'status', title: status, style: styles.notice },
+        status && h('span', { key: attempt + status, className: 'exp-notice' }, status)),
       h('label', {
         key: 'uploads', className: 'exp-uploads',
         title: t('panel.uploadHint'),
@@ -141,7 +146,6 @@ export function Panel({ sessionId, t, fileActions, onClose, useLocaleRevision })
           setIncludeUploads(event.target.checked)
         },
       })),
-      notice !== '' ? h('span', { key: 'notice', style: styles.notice }, notice) : null,
     ]),
   ])
 }

@@ -66,10 +66,11 @@ var zh = {
   "panel.noEntries": "\u6B64\u4F1A\u8BDD\u6CA1\u6709\u53EF\u5BFC\u51FA\u7684\u6761\u76EE\u3002",
   "panel.loading": "\u6B63\u5728\u8BFB\u53D6\u4F1A\u8BDD\u65E5\u5FD7\u2026",
   "panel.error": "\u8BFB\u53D6\u4F1A\u8BDD\u65E5\u5FD7\u5931\u8D25\uFF1A{reason}",
+  "panel.noUploads": "\u5F53\u524D\u9009\u533A\u6CA1\u6709\u7528\u6237\u4E0A\u4F20\u7684\u6587\u4EF6",
   "panel.saved": "\u5DF2\u5BFC\u51FA\u5230 {path}",
   "panel.requested": "\u5DF2\u8BF7\u6C42\u4E0B\u8F7D",
   "panel.failed": "\u5BFC\u51FA\u5931\u8D25\uFF1A{reason}",
-  "kind.user": "\u7528\u6237\u53D1\u8A00",
+  "kind.user": "\u7528\u6237\u63D0\u95EE",
   "kind.assistant": "\u52A9\u624B\u56DE\u7B54",
   "kind.reasoning": "\u601D\u8003\u94FE",
   "kind.tool": "\u5DE5\u5177\u8C03\u7528",
@@ -107,6 +108,7 @@ var en = {
   "panel.noEntries": "This session has no exportable entries.",
   "panel.loading": "Reading session log\u2026",
   "panel.error": "Could not read the session log: {reason}",
+  "panel.noUploads": "No user uploads selected",
   "panel.saved": "Exported to {path}",
   "panel.requested": "Download requested",
   "panel.failed": "Export failed: {reason}",
@@ -151,11 +153,19 @@ var styles = {
   rowText: { flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: "13px" },
   badge: { flex: "0 0 auto", fontSize: "11px", padding: "2px 6px", borderRadius: "10px", background: "var(--dsw-alias-card-fill)", color: "var(--dsw-alias-label-secondary)" },
   center: { flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--dsw-alias-label-secondary)" },
-  footer: { display: "flex", alignItems: "center", gap: "10px", padding: "12px 16px", borderTop: "1px solid var(--dsw-alias-border-l2)", flexWrap: "wrap" },
+  footer: { display: "flex", alignItems: "center", gap: "10px", padding: "12px 16px", borderTop: "1px solid var(--dsw-alias-border-l2)", whiteSpace: "nowrap" },
   primary: { padding: "7px 16px", borderRadius: "6px", border: "none", background: "var(--dsw-alias-button-primary-fill)", color: "var(--dsw-alias-label-primary-foreground)", cursor: "pointer" },
-  notice: { flexBasis: "100%", fontSize: "12px", color: "var(--dsw-alias-label-secondary)", wordBreak: "break-all" }
+  notice: { flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", fontSize: "12px", color: "var(--dsw-alias-label-secondary)" }
 };
 var pickerCss = `
+  .exp-notice { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @keyframes exp-reveal {
+    from { opacity: 0; clip-path: inset(0 100% 0 0); }
+    to { opacity: 1; clip-path: inset(0); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .exp-notice, .exp-message { animation: exp-reveal 240ms cubic-bezier(.2,.75,.25,1); }
+  }
   .exp-format { position: relative; width: 135px; }
   .exp-format button {
     display: flex; align-items: center; justify-content: space-between;
@@ -186,6 +196,9 @@ var pickerCss = `
   .exp-format [aria-checked=true]::after { content: '\u2713'; }
   .exp-format button:enabled:hover { background: var(--dsw-alias-interactive-bg-hover); }
   .exp-uploads { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 13px; cursor: pointer; }
+  @media (max-width: 575px) {
+    .exp-uploads { font-size: 0; gap: 0; }
+  }
   .exp-uploads input {
     appearance: none; width: 34px; height: 20px; padding: 3px; margin: 0;
     box-sizing: border-box; background: var(--dsw-alias-label-secondary); border-radius: 8px;
@@ -289,15 +302,70 @@ function exportAttachment(entry) {
   const link = `<a href="${url}" download="${name}">${name}</a>`;
   return entry.dataUrl.startsWith("data:image/") ? `<img src="${url}" alt="${name}" style="max-width:100%;height:auto"><br>${link}` : link;
 }
-function formatMarkdown(title, turns, selected) {
+function entryBody(text, html) {
+  const lines = String(text).split(/\r\n?|\n/);
+  const blocks = [];
+  let code = null;
+  let paragraph = [];
+  function flush() {
+    if (paragraph.length) blocks.push({ text: paragraph.join("\n") });
+    paragraph = [];
+  }
+  for (const line of lines) {
+    const fence = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+    if (code) {
+      code.lines.push(line);
+      if (fence && fence[1][0] === code.marker[0] && fence[1].length >= code.marker.length && !fence[2].trim()) {
+        code.closed = true;
+        code = null;
+      }
+      continue;
+    }
+    if (fence) {
+      flush();
+      code = { marker: fence[1], lines: [line] };
+      blocks.push(code);
+      continue;
+    }
+    const heading = line.match(/^ {0,3}(#{1,6})(?:[ \t]+|$)(.*)$/);
+    const underline = line.match(/^ {0,3}(=+|-+)[ \t]*$/);
+    if (heading) {
+      flush();
+      blocks.push({ level: heading[1].length, text: heading[2] });
+    } else if (underline && paragraph.at(-1)?.trim() && !/^(?:    |\t| {0,3}[-*+>] )/.test(paragraph.at(-1))) {
+      const title = paragraph.pop();
+      flush();
+      blocks.push({ level: underline[1][0] === "=" ? 1 : 2, text: title.trim() });
+    } else {
+      paragraph.push(line);
+    }
+  }
+  flush();
+  const levels = [...new Set(blocks.filter((b) => b.level).map((b) => b.level))].sort();
+  return blocks.map((block) => {
+    if (block.marker) {
+      if (!html) return block.lines.concat(block.closed ? [] : [block.marker]).join("\n");
+      const body = block.lines.slice(1, block.closed ? -1 : void 0).join("\n");
+      return "<pre><code>" + escapeHtml(body) + "</code></pre>";
+    }
+    if (!block.level) return html ? markdownBlockToHtml(block.text) : block.text;
+    const depth = 4 + levels.indexOf(block.level);
+    if (depth > 6) {
+      return html ? "<p><strong>" + inlineMarkdown(block.text) + "</strong></p>" : "**" + block.text + "**";
+    }
+    if (!html) return "#".repeat(depth) + " " + block.text;
+    return "<h" + depth + ">" + inlineMarkdown(block.text) + "</h" + depth + ">";
+  }).join("\n");
+}
+function formatMarkdown(title, turns, selected, label = (kind) => kind) {
   const lines = [`# ${String(title ?? "").replace(/[\r\n]+/g, " ").trim() || "Untitled Session"}`];
   for (const turn of turns) {
     const chosen = turn.entries.filter((entry) => selected[entry.id] === true);
     if (chosen.length === 0) continue;
     lines.push(`## Turn ${String(turn.number)}`);
     for (const entry of chosen) {
-      lines.push(`### ${escapeHtml(entry.kind)}: ${escapeHtml(entry.title)}`);
-      lines.push(entry.dataUrl ? exportAttachment(entry) : entry.text);
+      lines.push(`### ${escapeHtml(label(entry.kind))}: ${escapeHtml(entry.title)}`);
+      lines.push(entry.dataUrl ? exportAttachment(entry) : entryBody(entry.text, false));
     }
   }
   return `${lines.join("\n\n").trimEnd()}
@@ -307,19 +375,7 @@ function inlineMarkdown(text) {
   return escapeHtml(text).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
 }
 function markdownBlockToHtml(text) {
-  const normalized = String(text).replace(/\r\n?/g, "\n");
-  const parts = [];
-  const pattern = /```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g;
-  let last = 0;
-  for (const match of normalized.matchAll(pattern)) {
-    const before = normalized.slice(last, match.index).trim();
-    if (before !== "") parts.push(`<p>${before.split("\n\n").map((block) => inlineMarkdown(block)).join("</p><p>")}</p>`);
-    parts.push(`<pre><code>${escapeHtml(match[2])}</code></pre>`);
-    last = (match.index ?? 0) + match[0].length;
-  }
-  const rest = normalized.slice(last).trim();
-  if (rest !== "") parts.push(`<p>${rest.split("\n\n").map((block) => inlineMarkdown(block).replace(/\n/g, "<br>")).join("</p><p>")}</p>`);
-  return parts.join("\n");
+  return text.trim().split(/\n\n+/).filter(Boolean).map((block) => "<p>" + inlineMarkdown(block).replace(/\n/g, "<br>") + "</p>").join("\n");
 }
 function formatHtml(title, turns, selected, label) {
   const body = [];
@@ -329,7 +385,7 @@ function formatHtml(title, turns, selected, label) {
     body.push(`<h2>Turn ${escapeHtml(turn.number)}</h2>`);
     for (const entry of chosen) {
       body.push(`<h3>${escapeHtml(label(entry.kind))}: ${escapeHtml(entry.title)}</h3>`);
-      body.push(entry.dataUrl ? exportAttachment(entry) : markdownBlockToHtml(entry.text));
+      body.push(entry.dataUrl ? exportAttachment(entry) : entryBody(entry.text, true));
     }
   }
   return `<!doctype html>
@@ -369,7 +425,17 @@ async function fetchAttachment(sessionId, entry) {
     reader.readAsDataURL(blob);
   });
 }
-async function saveSelection({ sessionId, sessionTitle, turns, selected, format, fileActions, t }) {
+function exportName(project, title, format, now = /* @__PURE__ */ new Date()) {
+  function clean(value, limit) {
+    const safe = String(value ?? "").replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").trim();
+    return Array.from(safe).slice(0, limit).join("").replace(/[. ]+$/, "");
+  }
+  const pad = (n) => String(n).padStart(2, "0");
+  const date = String(now.getFullYear()) + pad(now.getMonth() + 1) + pad(now.getDate());
+  const time = [now.getHours(), now.getMinutes(), now.getSeconds()].map(pad).join("");
+  return [clean(project, 32), clean(title, 72) || "Untitled", date, time].filter(Boolean).join("-") + "." + format;
+}
+async function saveSelection({ sessionId, sessionTitle, projectName, turns, selected, format, fileActions, t }) {
   const title = sessionTitle || String(sessionId);
   const exportTurns = [];
   for (const turn of turns) {
@@ -380,9 +446,10 @@ async function saveSelection({ sessionId, sessionTitle, turns, selected, format,
     }
     if (entries.length) exportTurns.push({ ...turn, entries });
   }
-  const content = format === "html" ? formatHtml(title, exportTurns, selected, (kind) => t(`kind.${kind}`)) : formatMarkdown(title, exportTurns, selected);
+  const label = (kind) => t("kind." + kind);
+  const content = format === "html" ? formatHtml(title, exportTurns, selected, label) : formatMarkdown(title, exportTurns, selected, label);
   const blob = new Blob([content], { type: format === "html" ? "text/html" : "text/markdown" });
-  const name = `session-${String(sessionId).replace(/[^A-Za-z0-9_-]/g, "_")}.${format}`;
+  const name = exportName(projectName, title, format);
   const source = {
     url: `data:${format === "html" ? "text/html" : "text/markdown"};charset=utf-8,${encodeURIComponent(content)}`,
     read: () => Promise.resolve(blob),
@@ -611,6 +678,7 @@ function Panel({ sessionId, t, fileActions, onClose, useLocaleRevision: useLocal
   const [format, setFormat] = import_react3.default.useState("md");
   const [locked, setIncludeUploads] = import_react3.default.useState(false);
   const [notice, setNotice] = import_react3.default.useState("");
+  const [attempt, setAttempt] = import_react3.default.useState(0);
   const [busy, setBusy] = import_react3.default.useState(false);
   import_react3.default.useEffect(() => {
     let alive = true;
@@ -626,7 +694,7 @@ function Panel({ sessionId, t, fileActions, onClose, useLocaleRevision: useLocal
       }
       return response.json();
     }).then((log) => {
-      if (alive) setState({ phase: "ready", turns: log.turns ?? [], title: log.session?.title });
+      if (alive) setState({ phase: "ready", turns: log.turns ?? [], title: log.session?.title, projectName: log.session?.projectName });
     }).catch((error) => {
       if (alive && !controller.signal.aborted) {
         setState({ phase: "error", turns: [], reason: messageOf(error) });
@@ -659,6 +727,7 @@ function Panel({ sessionId, t, fileActions, onClose, useLocaleRevision: useLocal
   }
   async function doExport() {
     if (chosenCount(selected) === 0) return;
+    setAttempt((value) => value + 1);
     setBusy(true);
     setNotice("");
     try {
@@ -669,6 +738,7 @@ function Panel({ sessionId, t, fileActions, onClose, useLocaleRevision: useLocal
       const result = await saveSelection({
         sessionId,
         sessionTitle: state.title,
+        projectName: state.projectName,
         turns: state.turns,
         selected: selection,
         format: locked ? "html" : format,
@@ -696,6 +766,7 @@ function Panel({ sessionId, t, fileActions, onClose, useLocaleRevision: useLocal
       onClick: () => toggle(ids, !checked)
     }, t(key));
   }
+  const status = notice || (locked && !uploads.length ? t("panel.noUploads") : "");
   const sessionLabel = t("panel.subtitle", { id: String(sessionId) });
   return h3("div", { className: "exp-panel", style: styles.panel }, [
     h3(
@@ -723,7 +794,7 @@ function Panel({ sessionId, t, fileActions, onClose, useLocaleRevision: useLocal
         SYSTEM_SELECTIONS.map(([key, include]) => toggleButton(key, include))
       )
     ),
-    state.phase === "loading" ? h3("div", { key: "load", style: styles.center }, t("panel.loading")) : state.phase === "error" ? h3("div", { key: "err", style: styles.center }, t("panel.error", { reason: state.reason })) : entries.length === 0 ? h3("div", { key: "empty", style: styles.center }, t("panel.noEntries")) : h3(
+    state.phase === "loading" ? h3("div", { key: "load", className: "exp-message", style: styles.center }, t("panel.loading")) : state.phase === "error" ? h3("div", { key: "err", className: "exp-message", style: styles.center }, t("panel.error", { reason: state.reason })) : entries.length === 0 ? h3("div", { key: "empty", className: "exp-message", style: styles.center }, t("panel.noEntries")) : h3(
       "div",
       { key: "list", style: styles.list },
       turns.map((turn) => h3(TurnPicker, { key: turn.number, turn, selected, toggle, t }))
@@ -737,6 +808,11 @@ function Panel({ sessionId, t, fileActions, onClose, useLocaleRevision: useLocal
         disabled: busy || chosenCount(selected) === 0,
         style: styles.primary
       }, t("panel.export")),
+      h3(
+        "span",
+        { key: "notice", role: "status", title: status, style: styles.notice },
+        status && h3("span", { key: attempt + status, className: "exp-notice" }, status)
+      ),
       h3("label", {
         key: "uploads",
         className: "exp-uploads",
@@ -750,8 +826,7 @@ function Panel({ sessionId, t, fileActions, onClose, useLocaleRevision: useLocal
           setNotice("");
           setIncludeUploads(event.target.checked);
         }
-      })),
-      notice !== "" ? h3("span", { key: "notice", style: styles.notice }, notice) : null
+      }))
     ])
   ]);
 }

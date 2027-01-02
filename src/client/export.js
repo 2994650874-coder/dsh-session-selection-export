@@ -19,7 +19,18 @@ async function fetchAttachment(sessionId, entry) {
   })
 }
 
-export async function saveSelection({ sessionId, sessionTitle, turns, selected, format, fileActions, t }) {
+export function exportName(project, title, format, now = new Date()) {
+  function clean(value, limit) {
+    const safe = String(value ?? '').replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').trim()
+    return Array.from(safe).slice(0, limit).join('').replace(/[. ]+$/, '')
+  }
+  const pad = n => String(n).padStart(2, '0')
+  const date = String(now.getFullYear()) + pad(now.getMonth() + 1) + pad(now.getDate())
+  const time = [now.getHours(), now.getMinutes(), now.getSeconds()].map(pad).join('')
+  return [clean(project, 32), clean(title, 72) || 'Untitled', date, time].filter(Boolean).join('-') + '.' + format
+}
+
+export async function saveSelection({ sessionId, sessionTitle, projectName, turns, selected, format, fileActions, t }) {
   const title = sessionTitle || String(sessionId)
   const exportTurns = []
   for (const turn of turns) {
@@ -30,11 +41,12 @@ export async function saveSelection({ sessionId, sessionTitle, turns, selected, 
     }
     if (entries.length) exportTurns.push({ ...turn, entries })
   }
+  const label = kind => t('kind.' + kind)
   const content = format === 'html'
-    ? formatHtml(title, exportTurns, selected, kind => t(`kind.${kind}`))
-    : formatMarkdown(title, exportTurns, selected)
+    ? formatHtml(title, exportTurns, selected, label)
+    : formatMarkdown(title, exportTurns, selected, label)
   const blob = new Blob([content], { type: format === 'html' ? 'text/html' : 'text/markdown' })
-  const name = `session-${String(sessionId).replace(/[^A-Za-z0-9_-]/g, '_')}.${format}`
+  const name = exportName(projectName, title, format)
   const source = {
     url: `data:${format === 'html' ? 'text/html' : 'text/markdown'};charset=utf-8,${encodeURIComponent(content)}`,
     read: () => Promise.resolve(blob),
